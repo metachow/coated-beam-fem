@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+figures/output/
+results/
+comsol/out/
+comsol/*.class
+*.mph

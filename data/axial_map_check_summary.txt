@@ -1,0 +1,12 @@
+m_opt (full balance, E_R elastic) = 4.191
+E_U/E_R= 1.25  m_os full=1.352 fixed=1.356  max|d osr|=0.0006 (0.05%)  max inst diff=1.02%  (at m=10: EUh1/E2h2=0.062)
+E_U/E_R= 1.50  m_os full=1.676 fixed=1.685  max|d osr|=0.0014 (0.12%)  max inst diff=1.80%  (at m=10: EUh1/E2h2=0.075)
+E_U/E_R= 2.00  m_os full=2.054 fixed=2.058  max|d osr|=0.0038 (0.27%)  max inst diff=3.01%  (at m=10: EUh1/E2h2=0.100)
+E_U/E_R= 3.00  m_os full=2.629 fixed=2.634  max|d osr|=0.0107 (0.60%)  max inst diff=4.79%  (at m=10: EUh1/E2h2=0.150)
+E_U/E_R= 5.00  m_os full=3.387 fixed=3.397  max|d osr|=0.0321 (1.23%)  max inst diff=7.55%  (at m=10: EUh1/E2h2=0.250)
+E_U/E_R=10.00  m_os full=4.416 fixed=4.441  max|d osr|=0.1193 (2.66%)  max inst diff=13.52%  (at m=10: EUh1/E2h2=0.500)
+full : m_os = m_opt at E_U/E_R = 8.721
+fixed: m_os = m_opt at E_U/E_R = 8.608
+
+NOTE: m_os above is linearly interpolated on the 16-point m grid and is biased high near
+the threshold. Root-found values and the crossing are in threshold_rootfind.txt.

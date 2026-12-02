@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the article below."
+title: "coated-beam-fem"
+type: software
+license: MIT
+repository-code: "https://github.com/metachow/coated-beam-fem"
+authors:
+  - family-names: Zhou
+    given-names: YingCheng
+  - family-names: Minami
+    given-names: Kosuke
+  - family-names: Yoshikawa
+    given-names: Genki
+preferred-citation:
+  type: article
+  title: "Through-thickness diffusion and viscoelastic relaxation in coated-beam chemical sensors"
+  authors:
+    - family-names: Zhou
+      given-names: YingCheng
+    - family-names: Minami
+      given-names: Kosuke
+    - family-names: Yoshikawa
+      given-names: Genki
+  journal: "Materials Today Communications"
+  year: 2026
+  doi: "10.1016/j.mtcomm.2026.116798"
