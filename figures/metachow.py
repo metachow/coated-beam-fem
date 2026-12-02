@@ -238,6 +238,13 @@ def use(*extra, palette="main", frame="box", math="stix", context="paper"):
     plt.style.use([path if os.path.exists(path) else "metachow"])
     mpl.rcParams.update(FRAMES[frame])
     mpl.rcParams.update(MATH[math])
+    # Math as in LaTeX: letters italic, digits and capital Greek upright. matplotlib >= 3.11 needs
+    # "normal" for this (its "it" sets digits italic too); up to 3.10 the default "it" already does
+    # it and "normal" is rejected. So it is set here, only where accepted, not in the style file.
+    try:
+        mpl.rcParams["mathtext.default"] = "normal"
+    except (ValueError, KeyError):
+        pass
     _apply_context(context)
     if extra:
         plt.style.use(list(extra))

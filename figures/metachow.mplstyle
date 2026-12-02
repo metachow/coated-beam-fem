@@ -39,7 +39,10 @@ legend.fontsize:       7
 # looks like the same symbol in the paper. Text stays Inter; units stay in the text face
 # (metachow.axlabel writes them as text). Switch with metachow.use(math="cm" | "sans" | "stixsans").
 mathtext.fontset:      stix
-mathtext.default:      it        # as in LaTeX: letters italic, digits and capital Greek upright
+# mathtext.default is NOT set here: no single value works everywhere. Letters italic, digits and
+# capital Greek upright (as in LaTeX) is the default "it" up to matplotlib 3.10, which rejects
+# "normal" ("Bad value in file"); from 3.11 "it" sets digits italic too and "normal" is the LaTeX
+# behaviour. metachow.use() sets "normal" where the running matplotlib accepts it.
 axes.unicode_minus:    True
 
 ## Colours
