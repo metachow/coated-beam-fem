@@ -13,6 +13,40 @@ The model is a reduced 1D formulation: Hermite beam elements along the length, l
 diffusion elements through the coating thickness, an exponential SLS update, and a
 staggered Newmark scheme (Algorithm 1 of the paper). It runs in seconds to minutes on a laptop.
 
+<p align="center">
+  <img src="docs/transient_verification.png" width="560"
+       alt="Normalized curvature versus time for six diffusion-to-relaxation ratios: FEM markers on Yang's analytical curves">
+</p>
+
+The FEM reproduces the analytical transient of Yang (2017) over three decades of the
+diffusion-to-relaxation ratio, from a pronounced overshoot (fast diffusion) to a monotonic rise
+(slow diffusion). Fig. 3 of the paper, `figures/paper_figures.py`.
+
+## Model
+
+<p align="center">
+  <img src="docs/mesh_schematic.png" width="820"
+       alt="Mesh schematic: Hermite beam elements along the cantilever and linear diffusion elements through the coating">
+</p>
+
+Hermite beam elements carry the bending (nodes on the neutral axis, two Gauss points per element
+in the coating), and a column of linear elements resolves diffusion through the coating thickness
+with C = C_s at the free surface. Fig. 1 of the paper, `figures/paper_figures.py`.
+
+## Main result
+
+<p align="center">
+  <img src="docs/overshoot_map.png" width="820"
+       alt="Overshoot ratio maps over diffusion-to-relaxation ratio, thickness ratio and modulus ratio">
+</p>
+
+Overshoot ratio of the curvature transient (a) in the thin-film limit and (b) for a finite
+coating, with the overshoot threshold m_os and the static optimum m_opt. Fig. 7 of the paper,
+`figures/fig_overshoot_map.py`.
+
+These images use the metachow plotting style of this repository; the article prints the same
+data in a different style (see [Figure style](#figure-style)).
+
 ## Requirements
 
 Python 3.10 or newer with NumPy (2.0 or newer), SciPy and Matplotlib:
