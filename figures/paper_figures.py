@@ -16,51 +16,19 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-LW = 1.5
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import metachow as mc
 
-plt.rcParams.update({
-    "text.usetex": False,
-    "font.family": "sans-serif",
-    "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
-    "mathtext.fontset": "cm",   # Computer Modern math symbols (classic LaTeX look)
-    "svg.fonttype": "none",
-    "lines.linewidth": LW,
-    "lines.solid_capstyle": "round",
-    "font.size": 9,
-    "axes.linewidth": 0.5,
-    "axes.labelsize": 9,
-    "axes.labelpad": 3.0,
-    "axes.titlesize": 9,
-    "axes.axisbelow": True,             # data drawn above grid/ticks
-    "xtick.labelsize": 8,
-    "ytick.labelsize": 8,
-    "xtick.direction": "in",
-    "ytick.direction": "in",
-    "xtick.major.width": 0.8,
-    "xtick.major.size": 4,
-    "xtick.minor.width": 0.6,
-    "xtick.minor.size": 2,
-    "xtick.minor.visible": True,
-    "ytick.major.width": 0.8,
-    "ytick.major.size": 4,
-    "ytick.minor.width": 0.6,
-    "ytick.minor.size": 2,
-    "ytick.minor.visible": True,
-    "legend.fontsize": 7.5,
-    "legend.frameon": False,
-    "legend.handlelength": 1.6,
-    "legend.handletextpad": 0.5,
-    "legend.labelspacing": 0.3,
-    "legend.borderaxespad": 0.4,
-    # subtle, MAJOR-only grid (kills the busy minor gridlines on log axes)
-    "axes.grid": False,
-    "axes.grid.which": "major",
-    "grid.linewidth": 0.4,
-    "grid.alpha": 0.4,
-    "grid.color": "0.85",
-    "savefig.bbox": "tight",
-    "savefig.pad_inches": 0.02,
-})
+# metachow design system (metachow.py / metachow.mplstyle in this folder). These figures are
+# whole multi-panel layouts arranged with tight_layout / subplots_adjust, so the style's
+# constrained layout is switched off.
+mc.use()
+matplotlib.rcParams["figure.constrained_layout.use"] = False
+# Most series here are dense model curves; markers are set explicitly wherever they carry
+# meaning (FEM points), so the default cycle keeps the colours and drops the markers.
+from cycler import cycler
+matplotlib.rcParams["axes.prop_cycle"] = cycler(color=list(mc.CATEGORICAL.values()))
+LW = matplotlib.rcParams["lines.linewidth"]
 
 from scipy.linalg import eigh
 from mesh import BeamMesh
@@ -80,15 +48,20 @@ from verification import fourier_diffusion
 FIGDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'output')
 os.makedirs(FIGDIR, exist_ok=True)
 
-COLORS = plt.cm.tab10.colors
-C_FEM = '#2c3e50'   # house FEM color (navy), unified across figures
-C_REF = '#c0392b'   # house reference/analytical color (red)
+COLORS = list(mc.CATEGORICAL.values())   # categorical: sky, ochre, teal, plum, ink, azure, umber
+C_FEM = mc.SKY       # FEM result (emphasis "measured")
+C_REF = mc.INK       # analytical / reference solution (emphasis "reference", dotted)
+REF = dict(color=mc.INK, ls=':')
+C_ALT = mc.CATEGORICAL["ochre"]   # second model (COMSOL, mass loading, ...)
+GREY = mc.CONTEXT
+
+# One sequential ramp per ordered variable, the same in every figure:
+HUE = {"time": "sky", "tau": "sky", "Bi": "sky", "m": "ochre"}
 
 
-def seq_colors(n, lo=0.12, hi=0.86):
-    """Ordered colors from a perceptually-uniform sequential map, for a parameter
-    sweep. Replaces categorical tab10 rainbows so a sweep reads as a gradient."""
-    return plt.cm.viridis(np.linspace(lo, hi, n))
+def seq_colors(n, hue="sky", lo=0.35, hi=1.0):
+    """Ordered colours (light -> dark = small -> large) from a metachow sequential ramp."""
+    return mc.sequential(n, lo=lo, hi=hi, hue=hue)
 
 
 # internal figure names -> figure numbers in the published article
@@ -110,6 +83,7 @@ PAPER_NAMES = {
 
 def savefig(fig, name):
     name = PAPER_NAMES.get(name, name)
+    mc.tidy(fig)
     for ext in ['pdf', 'png']:
         fig.savefig(os.path.join(FIGDIR, f'{name}.{ext}'),
                     dpi=300, bbox_inches='tight')
@@ -117,8 +91,9 @@ def savefig(fig, name):
 
 
 def panel_label(ax, label, x=-0.12, y=1.05):
-    ax.text(x, y, label, transform=ax.transAxes,
-            fontsize=10, fontweight='bold', va='top', ha='right')
+    """Panel letter: lowercase, bold, at the top left ('(a)' is written as 'a')."""
+    ax.text(x, y, label.strip('()'), transform=ax.transAxes,
+            fontsize=matplotlib.rcParams["axes.titlesize"], fontweight='bold', va='top', ha='right')
 
 
 # ============================================================
@@ -193,14 +168,13 @@ def fig1_natural_freq():
     modes = np.arange(1, 4)
     abs_err = np.abs(errors)
     ax.vlines(modes, 2e-4, abs_err, color=C_FEM, linewidth=1.0, zorder=2)
-    ax.plot(modes, abs_err, 'o', color=C_FEM, markersize=6, zorder=4)
+    ax.plot(modes, abs_err, 'o', color=C_FEM, markersize=5, zorder=4)
     for i, m in enumerate(modes):
         ax.annotate(fr'$f_{{{m}}} = {omega_fem[i]/(2*np.pi):.1f}$ Hz',
                     xy=(m, abs_err[i]), xytext=(0, 7),
-                    textcoords='offset points', ha='center', fontsize=6,
-                    color='0.3')
-    ax.axhline(0.1, color='0.6', linestyle=':', linewidth=0.8)
-    ax.text(0.68, 0.1, '0.1%', fontsize=6, color='0.45', va='bottom', ha='left')
+                    textcoords='offset points', ha='center', fontsize=6)
+    ax.axhline(0.1, color=mc.INK, linestyle=':', linewidth=0.6)
+    ax.text(0.68, 0.1, '0.1%', fontsize=6, va='bottom', ha='left')
     ax.set_yscale('log')
     ax.set_xticks(modes)
     ax.set_xlim(0.5, 3.5)
@@ -216,21 +190,20 @@ def fig1_natural_freq():
     t_norm = t_arr / T1
     win = t_norm <= 3.0
     ax.plot(t_norm[win], w_arr[win] * 1e3, color=C_FEM, linewidth=LW, label='FEM')
-    ax.plot(t_norm[win], w_ref[win] * 1e3, color=C_REF, linewidth=LW,
-            linestyle=(0, (5, 4)), label='Analytical')
-    ax.axhline(0, color='0.8', linewidth=0.6, zorder=0)
+    ax.plot(t_norm[win], w_ref[win] * 1e3, linewidth=LW, label='Analytical', **REF)
+    ax.axhline(0, color=mc.LINE, linewidth=0.6, zorder=0)
     ax.set_xlabel(r'$t / T_1$')
-    ax.set_ylabel('Tip deflection [mm]')
+    ax.set_ylabel(mc.axlabel(r'w_\mathrm{tip}', 'mm', 'Tip deflection'))
     ax.set_xlim(0, 3)
     ax.set_ylim(-2.6, 3.0)
-    ax.legend(frameon=False, fontsize=7, loc='upper center', ncol=2,
+    ax.legend(frameon=False, loc='upper center', ncol=2,
               bbox_to_anchor=(0.5, 1.0))
 
     # inset: total-energy drift over the full 10-period run (one flat line = conservation)
     E0 = TE[0]
     drift = (TE - E0) / E0
     axin = ax.inset_axes([0.615, 0.145, 0.355, 0.26])
-    axin.axhline(0, color='0.8', linewidth=0.5, zorder=1)
+    axin.axhline(0, color=mc.LINE, linewidth=0.5, zorder=1)
     axin.plot(t_norm, drift, color=C_FEM, linewidth=0.8, zorder=2)
     axin.set_xlim(0, 10)
     axin.set_ylim(-3e-12, 3e-12)
@@ -238,7 +211,7 @@ def fig1_natural_freq():
     axin.set_yticklabels(['$-2$', '0', '$2$'], fontsize=5)
     axin.set_xticks([0, 5, 10])
     axin.set_title(r'energy drift $\Delta E/E_0\;[\times 10^{-12}]$',
-                   fontsize=5.5, pad=2)
+                   fontsize=5.5, pad=2, fontweight='normal')
     axin.tick_params(labelsize=5, length=2, width=0.5)
     axin.minorticks_off()
     for s in axin.spines.values():
@@ -316,19 +289,20 @@ def fig2_sls_creep():
     for ic, e1_ratio in enumerate(e1_ratios):
         t_h, w_h, w_ex, tp, wf = run_creep(e1_ratio, 0.1)
         t_ref = np.linspace(0, 10 * tp, 400)
-        ax.plot(t_ref / tp, w_ex(t_ref) / wf, color=cols[ic], linewidth=LW,
-                label=fr'$E_1/E_\infty = {e1_ratio:g}$', zorder=2)
+        ax.plot(t_ref / tp, w_ex(t_ref) / wf, color=cols[ic], linewidth=LW, zorder=2)
         sl = slice(1, None, max(1, (len(t_h) - 1) // 11))
         ax.plot(t_h[sl] / tp, w_h[sl] / wf, 'o', color=cols[ic], markersize=3.2,
                 markerfacecolor='white', markeredgewidth=0.9, zorder=3)
-    ax.plot([], [], 'o', color='0.35', markerfacecolor='white', markeredgewidth=0.9,
+    ax.plot([], [], '-', color=mc.INK, label='analytical')
+    ax.plot([], [], 'o', color=mc.INK, markerfacecolor='white', markeredgewidth=0.9,
             markersize=3.2, label='FEM')
-    ax.axhline(1.0, color='gray', linestyle='-.', linewidth=0.5)
+    ax.axhline(1.0, color=mc.INK, linestyle=':', linewidth=0.6)
     ax.set_xlabel(r"$t / \tau'$")
     ax.set_ylabel(r'$w_{\mathrm{tip}} / w_{\mathrm{final}}$')
     ax.set_ylim(-0.03, 1.08)
-    ax.legend(frameon=False, fontsize=7, loc='lower right')
-    ax.grid(True)
+    ax.legend(frameon=False, loc='lower right', bbox_to_anchor=(1.0, 0.12))
+    mc.ordered_key(ax, cols, None, None, r'E_1/E_\infty', values=[f'{r:g}' for r in e1_ratios],
+                   loc='lower right')
 
     # inset: temporal convergence — max relative error vs time step, all ratios
     dt_ratios = np.array([0.01, 0.02, 0.05, 0.1, 0.2])
@@ -342,18 +316,18 @@ def fig2_sls_creep():
     worst = np.array(worst)
     axin = ax.inset_axes([0.46, 0.32, 0.40, 0.40])
     axin.plot(dt_ratios, worst, 'o-', color=C_FEM, markersize=2.8,
-              linewidth=1.0, markeredgewidth=0, zorder=3)
+              linewidth=1.0, zorder=3)
     # first-order (slope 1) reference guide
     ref = worst[0] * (dt_ratios / dt_ratios[0])
-    axin.plot(dt_ratios, ref * 1.35, ':', color='0.5', linewidth=0.8)
+    axin.plot(dt_ratios, ref * 1.35, ':', color=mc.INK, linewidth=0.8)
     axin.text(dt_ratios[-2], ref[-2] * 1.7, r'$\propto\Delta t$',
-              fontsize=5.5, color='0.4', ha='left', va='bottom')
+              fontsize=5.5, ha='left', va='bottom')
     axin.set_xscale('log'); axin.set_yscale('log')
     axin.set_ylim(worst.min() * 0.5, worst.max() * 2.4)
     axin.set_xlabel(r'$\Delta t/\tau$', fontsize=6, labelpad=1)
     axin.set_ylabel(r'max error [%]', fontsize=6, labelpad=1)
     axin.tick_params(labelsize=5.5, length=2, width=0.5)
-    axin.set_title('temporal convergence', fontsize=6, pad=2)
+    axin.set_title('temporal convergence', fontsize=6, pad=2, fontweight='normal')
     axin.minorticks_off()
     for s in axin.spines.values():
         s.set_linewidth(0.5)
@@ -391,21 +365,22 @@ def fig3_diffusion_profiles():
         for _ in range(int(round((tc - t_current) / dt))):
             solver.step()
         t_current = tc
-        ax.plot(z / h_v, solver.C / C_s, color=cols[i], linewidth=LW,
-                label=fr'$t = {frac}\,t_D$', zorder=2)
+        ax.plot(z / h_v, solver.C / C_s, color=cols[i], linewidth=LW, zorder=2)
         z_fine = np.linspace(0, h_v, 100)
         C_ref = fourier_diffusion(z_fine, t_current, h_v, D, C_s)
         ax.plot(z_fine[::3] / h_v, C_ref[::3] / C_s, 'o', color=cols[i],
                 markersize=2.3, markerfacecolor='white', markeredgewidth=0.7,
                 zorder=3)
-    ax.plot([], [], 'o', color='0.4', markersize=2.3, markerfacecolor='white',
+    ax.plot([], [], '-', color=mc.INK, label='FEM')
+    ax.plot([], [], 'o', color=mc.INK, markersize=2.3, markerfacecolor='white',
             markeredgewidth=0.7, label='Fourier')
     ax.set_xlabel(r'$z / h_v$')
     ax.set_ylabel(r'$C / C_s$')
     ax.set_xlim(-0.02, 1.02)
-    ax.set_ylim(-0.03, 1.05)
-    ax.legend(frameon=False, fontsize=6, loc='lower right')
-    ax.grid(True)
+    ax.set_ylim(-0.03, 1.32)
+    ax.legend(frameon=False, loc='center left', bbox_to_anchor=(0.0, 0.40))
+    mc.ordered_key(ax, cols, None, None, 't/t_D', values=[f'{f:g}' for f in check_fracs],
+                   loc='upper left')
     panel_label(ax, '(a)')
 
     # (b) absolute error profile vs z at each time (makes the <0.02 C_s claim visible)
@@ -419,16 +394,14 @@ def fig3_diffusion_profiles():
             solver.step()
         t_current = tc
         err = np.abs(solver.C - fourier_diffusion(zc, tc, h_v, D, C_s)) / C_s
-        ax.plot(zc / h_v, err, 'o-', color=cols[i], linewidth=0.9, markersize=2,
-                markeredgewidth=0, label=fr'$t = {frac}\,t_D$')
-    ax.axhline(0.02, color='0.5', linestyle=':', linewidth=0.8)
-    ax.text(0.02, 0.022, r'$0.02\,C_s$', fontsize=6, color='0.4', va='bottom')
+        ax.plot(zc / h_v, err, 'o-', color=cols[i], linewidth=0.9, markersize=2)
+    ax.axhline(0.02, color=mc.INK, linestyle=':', linewidth=0.6)
+    ax.text(0.02, 0.022, r'$0.02\,C_s$', fontsize=6, va='bottom')
     ax.set_yscale('log')
     ax.set_xlabel(r'$z / h_v$')
     ax.set_ylabel(r'$|C_\mathrm{FEM} - C_\mathrm{ref}| / C_s$')
     ax.set_xlim(-0.02, 1.02)
     ax.set_ylim(1e-7, 5e-2)
-    ax.grid(True)
     panel_label(ax, '(b)')
 
     # (c) mass uptake M(t)/M_inf vs sqrt(t/t_D): Fickian sqrt(t) signature
@@ -443,7 +416,7 @@ def fig3_diffusion_profiles():
 
     t_line = np.linspace(1e-4, 3.0, 300) * t_D
     ax.plot(np.sqrt(t_line / t_D), [M_analytic(t) for t in t_line],
-            color=C_REF, linewidth=LW, label='analytical', zorder=2)
+            linewidth=LW, label='analytical', zorder=2, **REF)
     ts = np.array([0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0]) * t_D
     sv = DiffusionSolver1D(h_v, 16, D, dt, C_top=C_s)
     tcur = 0.0
@@ -453,14 +426,12 @@ def fig3_diffusion_profiles():
             sv.step()
         tcur = t
         Mfem.append(np.trapezoid(sv.C, sv.z_nodes) / (C_s * h_v))
-    ax.plot(np.sqrt(ts / t_D), Mfem, 'o', color=C_FEM, markersize=3.5,
-            markerfacecolor='white', markeredgewidth=1.0, label='FEM', zorder=3)
+    ax.plot(np.sqrt(ts / t_D), Mfem, 'o', color=C_FEM, label='FEM', zorder=3)
     ax.set_xlabel(r'$\sqrt{t / t_D}$')
     ax.set_ylabel(r'$M(t) / M_\infty$')
     ax.set_xlim(0, 1.75)
     ax.set_ylim(0, 1.05)
-    ax.legend(frameon=False, fontsize=6.5, loc='lower right')
-    ax.grid(True)
+    ax.legend(frameon=False, loc='lower right')
     panel_label(ax, '(c)')
 
     plt.tight_layout(pad=0.4)
@@ -535,21 +506,19 @@ def fig4_static_coupling():
 
     # --- Plot: single panel, normalized curvature vs m (log-log) ---
     fig, ax = plt.subplots(figsize=(4.3, 3.2))
-    ax.plot(m_cont, kn_stoney, color=COLORS[3], linewidth=LW, linestyle='--',
+    ax.plot(m_cont, kn_stoney, color=C_ALT, linewidth=LW, linestyle='--',
             label='Stoney')
-    ax.plot(m_cont, kn_timo, color=COLORS[1], linewidth=LW, label='Timoshenko')
-    ax.plot(m_fem_arr, kn_fem_arr, 'o', color=C_FEM, markersize=4,
-            markeredgewidth=0.8, zorder=5, label='FEM')
+    ax.plot(m_cont, kn_timo, linewidth=LW, label='Timoshenko', **REF)
+    ax.plot(m_fem_arr, kn_fem_arr, 'o', color=C_FEM, markersize=4, zorder=5, label='FEM')
     ax.annotate(f'peak $m \\approx {m_peak:.1f}$',
                 xy=(m_peak, kn_peak), xytext=(m_peak * 0.05, kn_peak * 2.2),
-                fontsize=7, arrowprops=dict(arrowstyle='->', lw=0.6),
+                arrowprops=dict(arrowstyle='->', lw=0.6, color=mc.INK),
                 ha='left')
     ax.set_xscale('log')
     ax.set_yscale('log')
     ax.set_xlabel(r'$m = h_v / h_b$')
     ax.set_ylabel(r'$\kappa \, h_b / \varepsilon_c$')
-    ax.legend(frameon=False, fontsize=8, loc='upper left')
-    ax.grid(True)
+    ax.legend(frameon=False, loc='upper left')
 
     plt.tight_layout(pad=0.3)
     savefig(fig, 'fig4_static_coupling')
@@ -605,13 +574,12 @@ def fig5_transient_coupling():
                     t_fe=t_fe / tau_r, k_fe=k_fe, peak=k_an.max())
 
     runs = [run_ratio(r) for r in ratios]
-    colors = seq_colors(len(ratios))
+    colors = seq_colors(len(ratios), HUE["tau"])
 
     fig, ax = plt.subplots(figsize=(4.7, 3.5))
     worst = 0.0
     for R, c in zip(runs, colors):
-        ax.plot(R['t_an'], R['k_an'], color=c, linewidth=1.3,
-                label=r'$%s$' % _fmt_ratio(R['r']), zorder=3)
+        ax.plot(R['t_an'], R['k_an'], color=c, linewidth=LW, zorder=3)
         # sparse FEM markers (log-spaced) confirming agreement point-by-point
         xm = np.logspace(np.log10(max(R['t_fe'][1], 2e-2)),
                          np.log10(R['t_fe'][-1]), 11)
@@ -625,17 +593,18 @@ def fig5_transient_coupling():
         print(f"    tau_0/tau_r={R['r']:<5} peak={R['peak']:.3f}")
     print(f"    worst-case |FEM-Yang| over visible window = {worst:.4f} kappa_ss")
 
-    ax.axhline(1.0, color='0.4', linestyle=':', linewidth=0.8, zorder=1)
+    ax.axhline(1.0, color=mc.INK, linestyle=':', linewidth=0.6, zorder=1)
     ax.set_xscale('log')
     ax.set_xlim(2e-2, 1.2e2)
     ax.set_ylim(0, 2.05)
     ax.set_xlabel(r'$t / \tau_r$')
     ax.set_ylabel(r'$|\kappa| / \kappa_{\mathrm{ss}}$')
-    leg = ax.legend(title=r'$\tau_0/\tau_r$', frameon=False, fontsize=7.5,
-                    ncol=2, loc='upper right', handlelength=1.4,
-                    columnspacing=1.0, labelspacing=0.3)
-    leg.get_title().set_fontsize(8)
-    ax.grid(True)
+    ax.plot([], [], '-', color=mc.INK, label='Yang, Eq. (77)')
+    ax.plot([], [], 'o', color=mc.INK, markerfacecolor='white', markeredgewidth=0.9,
+            markersize=3.2, label='FEM')
+    ax.legend(loc='upper right', bbox_to_anchor=(1.0, 0.86))
+    mc.ordered_key(ax, colors, None, None, r'\tau_0/\tau_r',
+                   values=[_fmt_ratio(r) for r in ratios], loc='upper right')
 
     plt.tight_layout(pad=0.3)
     savefig(fig, 'fig5_transient_coupling')
@@ -691,53 +660,51 @@ def fig_bc_overshoot():
 
     # (a) Robin BC
     ax = axes[0]
-    ax.plot(t_dir, k_dir_norm, color='black', linewidth=1.3, linestyle='--',
-            alpha=0.9, zorder=10, label='Dirichlet')
+    ax.plot(t_dir, k_dir_norm, linewidth=LW, zorder=10, label='Dirichlet', **REF)
 
     Bi_values = [10, 1, 0.1, 0.03, 0.01]
-    cols = seq_colors(len(Bi_values))
+    cols = seq_colors(len(Bi_values), HUE["Bi"])[::-1]   # dark = large Bi
     for i, Bi in enumerate(Bi_values):
         k_s = Bi * Df / h1
         print(f"  Robin Bi={Bi}...")
         diff_rob = DiffusionRobinBC(h1, N_z, Df, dt, C_s, k_s)
         t_r, k_r = run_coupled_with_diff(diff_rob, mat, L, num_elements,
                                           dt, num_steps, rec)
-        ax.plot(t_r, np.abs(k_r) / kappa_ss, color=cols[i], linewidth=LW,
-                label=f'Bi = {Bi:g}')
+        ax.plot(t_r, np.abs(k_r) / kappa_ss, color=cols[i], linewidth=LW)
 
-    ax.axhline(1.0, color='k', linestyle=':', linewidth=0.8, alpha=0.5)
-    ax.set_xlabel('Time [s]')
+    ax.axhline(1.0, color=mc.LINE, linewidth=0.6, zorder=1)
+    ax.set_xlabel(mc.axlabel('t', 's', 'Time'))
     ax.set_ylabel(r'$|\kappa| / \kappa_{\mathrm{ss}}$')
-    ax.legend(frameon=False, fontsize=6, loc='best')
-    ax.grid(True)
+    ax.legend(frameon=False, loc='lower right', bbox_to_anchor=(1.0, 0.12))
+    mc.ordered_key(ax, cols[::-1], None, None, r'\mathrm{Bi}', values=[f'{b:g}' for b in Bi_values[::-1]],
+                   loc='lower right')
     panel_label(ax, '(a)')
 
     # (b) Ramp Dirichlet
     ax = axes[1]
-    ax.plot(t_dir, k_dir_norm, color='black', linewidth=1.3, linestyle='--',
-            alpha=0.9, zorder=10, label='Dirichlet')
+    ax.plot(t_dir, k_dir_norm, linewidth=LW, zorder=10, label='Dirichlet', **REF)
 
     # Span tau_bc from near-instant up past the relaxation time (tau_r = 38 s),
     # so the overshoot is seen to vanish (near tau_bc ~ 2 tau_r), mirroring the
     # Bi sweep in (a). Normalization is by the analytical steady state, so the
     # slow ramps need not run fully to plateau for the peak to be resolved.
     tau_bc_values = [1, 10, 20, 40, 80]
-    # Warm (plasma) series for the ramp panel, distinct from the viridis Robin
-    # series in (a), so the two sweeps are not read as a shared scale.
-    cols = plt.cm.plasma(np.linspace(0.1, 0.78, len(tau_bc_values)))
+    # A second ordered variable gets its own ramp, so the two sweeps are not read
+    # as a shared scale.
+    cols = seq_colors(len(tau_bc_values), "ochre")
     for i, tau_bc in enumerate(tau_bc_values):
         print(f"  Ramp tau_bc={tau_bc}...")
         diff_ramp = DiffusionRampDirichletBC(h1, N_z, Df, dt, C_s, tau_bc)
         t_rr, k_rr = run_coupled_with_diff(diff_ramp, mat, L, num_elements,
                                              dt, num_steps, rec)
-        ax.plot(t_rr, np.abs(k_rr) / kappa_ss, color=cols[i], linewidth=LW,
-                label=fr'$\tau_{{\mathrm{{bc}}}} = {tau_bc}$ s')
+        ax.plot(t_rr, np.abs(k_rr) / kappa_ss, color=cols[i], linewidth=LW)
 
-    ax.axhline(1.0, color='k', linestyle=':', linewidth=0.8, alpha=0.5)
-    ax.set_xlabel('Time [s]')
+    ax.axhline(1.0, color=mc.LINE, linewidth=0.6, zorder=1)
+    ax.set_xlabel(mc.axlabel('t', 's', 'Time'))
     ax.set_ylabel(r'$|\kappa| / \kappa_{\mathrm{ss}}$')
-    ax.legend(frameon=False, fontsize=6, loc='best')
-    ax.grid(True)
+    ax.legend(frameon=False, loc='lower right', bbox_to_anchor=(1.0, 0.12))
+    mc.ordered_key(ax, cols, None, None, r'\tau_\mathrm{bc}', 's',
+                   values=[f'{v:g}' for v in tau_bc_values], loc='lower right')
     panel_label(ax, '(b)')
 
     plt.tight_layout(pad=0.3)
@@ -771,21 +738,21 @@ def fig_mesh_schematic():
 
     # Substrate (bottom layer)
     sub = Rectangle((0, 0), L, h_b, linewidth=0.8,
-                     edgecolor='black', facecolor=COLORS[0], alpha=0.15)
+                     edgecolor=mc.INK, facecolor=mc.SKY_SOFT)
     ax.add_patch(sub)
     # Coating (top layer)
     coat = Rectangle((0, h_b), L, h_v, linewidth=0.8,
-                      edgecolor='black', facecolor=COLORS[1], alpha=0.2)
+                      edgecolor=mc.INK, facecolor=COLORS[1], alpha=0.2)
     ax.add_patch(coat)
 
     # Element boundaries (vertical dashed lines)
     for x in nodes_x[1:-1]:
-        ax.plot([x, x], [0, h_b + h_v], color='gray', linewidth=0.5,
+        ax.plot([x, x], [0, h_b + h_v], color=mc.INK_MUTED, linewidth=0.5,
                 linestyle='--', alpha=0.6)
 
     # Nodes on neutral axis
     for i, x in enumerate(nodes_x):
-        ax.plot(x, h_b / 2, 'ko', markersize=5, zorder=5)
+        ax.plot(x, h_b / 2, 'o', color=mc.INK, markersize=5, zorder=5)
 
     # DOF arrows at a representative node (node 2)
     nd = 2
@@ -818,7 +785,7 @@ def fig_mesh_schematic():
     for ie in range(n_elem):
         xc = (nodes_x[ie] + nodes_x[ie + 1]) / 2
         ax.text(xc, h_b * 0.5, f'$e_{ie+1}$', fontsize=5.5, ha='center',
-                va='center', color='gray')
+                va='center', color=mc.INK_MUTED)
 
     # Gauss point markers (2 per element)
     xi_gp = [-1 / np.sqrt(3), 1 / np.sqrt(3)]
@@ -831,10 +798,10 @@ def fig_mesh_schematic():
     # Fixed end hatching
     hatch_w = 0.5
     hatch_rect = Rectangle((-hatch_w, -0.2), hatch_w, h_b + h_v + 0.4,
-                            linewidth=0.8, edgecolor='black', facecolor='lightgray',
+                            linewidth=0.8, edgecolor=mc.INK, facecolor=mc.LINE,
                             hatch='///')
     ax.add_patch(hatch_rect)
-    ax.plot([0, 0], [-0.2, h_b + h_v + 0.2], 'k-', linewidth=1.2)
+    ax.plot([0, 0], [-0.2, h_b + h_v + 0.2], '-', color=mc.INK, linewidth=1.2)
 
     # Layer labels
     ax.text(L / 2, h_b * 0.82, 'Substrate ($E_2$)',
@@ -845,20 +812,20 @@ def fig_mesh_schematic():
     # Dimension annotations
     xdim = L + 0.6
     ax.annotate('', xy=(xdim, 0), xytext=(xdim, h_b),
-                arrowprops=dict(arrowstyle='<->', color='black', lw=0.8))
+                arrowprops=dict(arrowstyle='<->', color=mc.INK, lw=0.8))
     ax.text(xdim + 0.25, h_b / 2, '$h_2$', fontsize=7, va='center')
     ax.annotate('', xy=(xdim, h_b), xytext=(xdim, h_b + h_v),
-                arrowprops=dict(arrowstyle='<->', color='black', lw=0.8))
+                arrowprops=dict(arrowstyle='<->', color=mc.INK, lw=0.8))
     ax.text(xdim + 0.25, h_b + h_v / 2, '$h_1$', fontsize=7, va='center')
     ax.annotate('', xy=(0, -0.8), xytext=(L, -0.8),
-                arrowprops=dict(arrowstyle='<->', color='black', lw=0.8))
+                arrowprops=dict(arrowstyle='<->', color=mc.INK, lw=0.8))
     ax.text(L / 2, -1.1, '$L$', fontsize=7, ha='center', va='top')
 
     # Legend
     ax.plot([], [], 'x', color=COLORS[3], markersize=4, markeredgewidth=0.9,
             label='Gauss points')
-    ax.plot([], [], 'ko', markersize=5, label='Beam nodes')
-    ax.legend(frameon=False, fontsize=5.5, loc='upper right',
+    ax.plot([], [], 'o', color=mc.INK, markersize=5, label='Beam nodes')
+    ax.legend(frameon=False, loc='upper right',
               handletextpad=0.3, borderpad=0.2)
 
     # Top surface BC
@@ -883,10 +850,10 @@ def fig_mesh_schematic():
 
     # Substrate block
     sub2 = Rectangle((-b_vis / 2, 0), b_vis, h_b, linewidth=0.8,
-                      edgecolor='black', facecolor=COLORS[0], alpha=0.15)
+                      edgecolor=mc.INK, facecolor=mc.SKY_SOFT)
     ax.add_patch(sub2)
     ax.text(0, h_b / 2, 'Substrate', fontsize=6, ha='center',
-            va='center', style='italic', color='gray')
+            va='center', style='italic', color=mc.INK_MUTED)
 
     # Coating with diffusion element boundaries
     z_nodes_vis = np.linspace(h_b, h_b + h_v, N_z + 1)
@@ -894,14 +861,14 @@ def fig_mesh_schematic():
         c_alpha = 0.12 + 0.10 * (ie / N_z)
         elem = Rectangle((-b_vis / 2, z_nodes_vis[ie]), b_vis,
                           z_nodes_vis[ie + 1] - z_nodes_vis[ie],
-                          linewidth=0.4, edgecolor='black',
+                          linewidth=0.4, edgecolor=mc.INK,
                           facecolor=COLORS[1], alpha=c_alpha)
         ax.add_patch(elem)
 
     # Diffusion nodes (centered column)
     for iz, z in enumerate(z_nodes_vis):
         ax.plot(0, z, 's', color=COLORS[1], markersize=4, zorder=5,
-                markeredgecolor='black', markeredgewidth=0.4)
+                markeredgecolor=mc.INK, markeredgewidth=0.4)
 
     # Node labels
     ax.text(0.35, z_nodes_vis[0], '$C_0$', fontsize=5.5, va='center')
@@ -914,8 +881,8 @@ def fig_mesh_schematic():
     ax.annotate(r'$\partial C / \partial z = 0$',
                 xy=(0, z_nodes_vis[0]),
                 xytext=(0, z_nodes_vis[0] - 0.7),
-                fontsize=5.5, ha='center', va='top', color='gray',
-                arrowprops=dict(arrowstyle='->', color='gray', lw=0.6))
+                fontsize=5.5, ha='center', va='top', color=mc.INK_MUTED,
+                arrowprops=dict(arrowstyle='->', color=mc.INK_MUTED, lw=0.6))
 
     # Dirichlet BC at top
     ax.annotate(r'$C = C_s$',
@@ -927,13 +894,13 @@ def fig_mesh_schematic():
     # N_z dimension
     xd = b_vis / 2 + 0.4
     ax.annotate('', xy=(xd, z_nodes_vis[0]), xytext=(xd, z_nodes_vis[-1]),
-                arrowprops=dict(arrowstyle='<->', color='black', lw=0.8))
+                arrowprops=dict(arrowstyle='<->', color=mc.INK, lw=0.8))
     ax.text(xd + 0.2, (z_nodes_vis[0] + z_nodes_vis[-1]) / 2,
             f'$N_z$', fontsize=6, va='center')
 
     # b dimension
     ax.annotate('', xy=(-b_vis / 2, -0.5), xytext=(b_vis / 2, -0.5),
-                arrowprops=dict(arrowstyle='<->', color='black', lw=0.8))
+                arrowprops=dict(arrowstyle='<->', color=mc.INK, lw=0.8))
     ax.text(0, -0.75, '$b$', fontsize=7, ha='center', va='top')
 
     # z-axis arrow: diffusion coordinate, z=0 at the interface (bottom),
@@ -942,15 +909,15 @@ def fig_mesh_schematic():
     zx = -b_vis / 2 - 0.6
     z0_vis, zt_vis = z_nodes_vis[0], z_nodes_vis[-1]
     ax.annotate('', xy=(zx, zt_vis), xytext=(zx, z0_vis),
-                arrowprops=dict(arrowstyle='->', color='black', lw=0.6))
+                arrowprops=dict(arrowstyle='->', color=mc.INK, lw=0.6))
     ax.text(zx - 0.25, (z0_vis + zt_vis) / 2, '$z$', fontsize=7,
             ha='center', va='center', rotation=90)
 
     # Legend
     ax.plot([], [], 's', color=COLORS[1], markersize=4,
-            markeredgecolor='black', markeredgewidth=0.4,
+            markeredgecolor=mc.INK, markeredgewidth=0.4,
             label='Diffusion nodes')
-    ax.legend(frameon=False, fontsize=5.5, loc='upper right',
+    ax.legend(frameon=False, loc='upper right',
               handletextpad=0.3, borderpad=0.2)
 
     # Match x range ratio to width_ratios so z-scale is identical to panel (a)
@@ -980,8 +947,8 @@ def fig18_thickness_crossover():
     eps_eq = 1.0
     C_s = eps_eq / lam
     L, ne, Nz = 0.2, 10, 8
-    C_STAT = '#c0392b'
-    C_OS = '#2c3e50'
+    C_STAT = mc.SEAL      # static optimum: the one highlighted item of the figure
+    C_OS = C_FEM
 
     h1_list = np.geomspace(0.6e-6, 30e-6, 16)
     ms, kss_n, osr = [], [], []
@@ -1022,7 +989,7 @@ def fig18_thickness_crossover():
                                                                  eps_eq)))
     osr_yang = np.array(osr_yang)
     m_stat = mm[np.argmax(kt)]
-    C_YANG = '#2980b9'
+    C_YANG = C_ALT
     thr = 1.02
     i = np.where(osr < thr)[0][0]
     m_os = np.exp(np.log(ms[i-1]) + (thr - osr[i-1]) *
@@ -1032,17 +999,17 @@ def fig18_thickness_crossover():
                                    gridspec_kw={'hspace': 0.12})
 
     def span(ax):
-        ax.axvspan(m_os, m_stat, color='0.85', alpha=0.5, zorder=0)
+        ax.axvspan(m_os, m_stat, color=mc.LINE, alpha=0.5, lw=0, zorder=0)
         ax.axvline(m_os, color=C_OS, ls=':', lw=0.9)
         ax.axvline(m_stat, color=C_STAT, ls=':', lw=0.9)
 
     span(axa)
-    axa.plot(mm, kt, '-', color=C_STAT, lw=LW, label='Timoshenko')
+    axa.plot(mm, kt, lw=LW, label='Timoshenko', **REF)
     axa.plot(mm, k_yang_ss, '--', color=C_YANG, lw=LW, label='Yang, Eq. (77)')
-    axa.plot(ms, kss_n, 'o', color=C_FEM, ms=4, mfc='white', mew=1.0, label='FEM')
+    axa.plot(ms, kss_n, 'o', color=C_FEM, ms=4, label='FEM')
     axa.set_ylim(0, 1.35 * kt.max())
-    axa.set_ylabel(r'Static signal  $\kappa_\mathrm{ss}\,h_2/\varepsilon_c$')
-    axa.legend(frameon=False, fontsize=7, loc='upper left')
+    axa.set_ylabel(r'Static signal $\kappa_\mathrm{ss}\,h_2/\varepsilon_c$')
+    axa.legend(frameon=False, loc='upper left')
     # The red dotted line already marks the optimum; a text label (no arrow)
     # in the open lower-right corner avoids crowding the peak.
     axa.text(0.97, 0.06, f'static optimum\n$m_\\mathrm{{opt}}\\approx{m_stat:.1f}$',
@@ -1052,18 +1019,18 @@ def fig18_thickness_crossover():
 
     span(axb)
     axb.plot(mo, osr_yang, '--', color=C_YANG, lw=LW, label='Yang, Eq. (77)')
-    axb.plot(ms, osr, 's', color=C_OS, ms=4, mfc='white', mew=1.0, label='FEM')
-    axb.axhline(1.0, color='k', ls=':', lw=0.6, alpha=0.5)
-    axb.legend(frameon=False, fontsize=7, loc='upper right')
+    axb.plot(ms, osr, 'o', color=C_FEM, ms=4, label='FEM')
+    axb.axhline(1.0, color=mc.INK, ls=':', lw=0.6)
+    axb.legend(frameon=False, loc='upper right')
     axb.set_ylim(0.95, max(2.08, 1.05 * max(osr.max(), osr_yang.max())))
     axb.set_xscale('log')
     axb.set_xlabel(r'Thickness ratio $m=h_1/h_2$')
-    axb.set_ylabel(r'Overshoot ratio  $\kappa_\mathrm{peak}/\kappa_\mathrm{ss}$')
+    axb.set_ylabel(r'Overshoot ratio $\kappa_\mathrm{peak}/\kappa_\mathrm{ss}$')
     axb.annotate(f'overshoot\nthreshold\n$m_\\mathrm{{os}}\\approx{m_os:.0f}$', xy=(m_os, 1.0),
                  xytext=(m_os * 2.4, 1.32), fontsize=7, color=C_OS,
                  arrowprops=dict(arrowstyle='->', lw=0.7, color=C_OS))
     axb.text(0.52, 0.60, 'trade-off\nband', transform=axb.transAxes, fontsize=6.5,
-             color='0.35', ha='center', va='center')
+             ha='center', va='center')
     panel_label(axb, '(b)')
 
     fig.tight_layout()
@@ -1081,8 +1048,8 @@ def fig19_transient_shape():
     h2, E2, ER, EU = 3e-6, 170e9, 0.85e9, 1.70e9
     tau_r, D, lam, eps_eq = 10.0, 1e-12, 0.01, 1.0
     C_s = eps_eq / lam
-    C_YANG = '#2980b9'
-    C_STAT = '#c0392b'
+    C_YANG = C_ALT
+    C_STAT = mc.SEAL
 
     def pair(h1):
         tau0 = 4 * h1**2 / (np.pi**2 * D)
@@ -1122,40 +1089,38 @@ def fig19_transient_shape():
                             gridspec_kw={'width_ratios': [1.1, 1, 1],
                                          'wspace': 0.38})
     ax = axs[0]
-    ax.axvspan(m_os, m_opt, color='0.85', alpha=0.5, zorder=0)
+    ax.axvspan(m_os, m_opt, color=mc.LINE, alpha=0.5, lw=0, zorder=0)
     ax.axvline(m_os, color=C_FEM, ls=':', lw=0.9)
     ax.axvline(m_opt, color=C_STAT, ls=':', lw=0.9)
-    ax.plot(ms, dmax, 'o-', color=C_FEM, ms=3.5, mfc='white', mew=0.9, lw=1.0,
-            label='largest')
-    ax.plot(ms, drms, 's-', color='0.5', ms=3.2, mfc='white', mew=0.9, lw=1.0,
-            label='RMS')
+    ax.plot(ms, dmax, 'o-', color=C_FEM, lw=1.0, label='largest')
+    ax.plot(ms, drms, 's--', color=mc.INK, mfc='white', mew=0.8, lw=1.0, label='RMS')
     ax.set_xscale('log')
     ax.set_ylim(0, 1.35 * dmax.max())
     ax.set_xlabel(r'Thickness ratio $m=h_1/h_2$')
-    ax.set_ylabel(r'Deviation  $|\Delta(\kappa/\kappa_\mathrm{ss})|$')
-    ax.legend(loc='upper left', fontsize=6.5)
+    ax.set_ylabel(r'Deviation $|\Delta(\kappa/\kappa_\mathrm{ss})|$')
+    ax.legend(loc='upper left')
     panel_label(ax, '(a)', x=-0.2)
 
     for ax, m, lab in [(axs[1], 0.5, '(b)'), (axs[2], 3.0, '(c)')]:
         t, kf, ky = pair(m * h2)
         # mark this case on the deviation curve of panel (a)
         dm = np.abs(ky - kf).max()
-        axs[0].plot(m, dm, 'o', color=C_FEM, ms=4.5, zorder=5)
+        axs[0].plot(m, dm, 'o', color=C_FEM, ms=5, mec=mc.INK, mew=0.8, zorder=5)
         axs[0].annotate(lab.strip('()'), xy=(m, dm), xytext=(0, 6),
                         textcoords='offset points', ha='center', va='bottom',
-                        fontsize=8, fontweight='bold', color=C_FEM)
+                        fontweight='bold')
         ax.plot(t, ky, '--', color=C_YANG, lw=LW, label='Yang, Eq. (77)', zorder=3)
         ax.plot(t, kf, '-', color=C_FEM, lw=LW, label='FEM', zorder=2)
-        ax.axhline(1.0, color='0.4', ls=':', lw=0.8, zorder=1)
+        ax.axhline(1.0, color=mc.LINE, lw=0.6, zorder=1)
         ax.set_xscale('log')
         ax.set_xlim(1e-2, t[-1])
         ax.set_ylim(0, 1.15 * max(kf.max(), ky.max()))
         ax.set_xlabel(r'$t/\tau_r$')
         ax.text(0.95, 0.06, f'$m = {m:g}$', transform=ax.transAxes, ha='right',
-                va='bottom', fontsize=8)
+                va='bottom')
         panel_label(ax, lab, x=-0.24)
     axs[1].set_ylabel(r'$|\kappa|/\kappa_\mathrm{ss}$')
-    axs[1].legend(loc='upper left', fontsize=6.5)
+    axs[1].legend(loc='upper left')
 
     fig.tight_layout()
     savefig(fig, 'fig19_transient_shape')

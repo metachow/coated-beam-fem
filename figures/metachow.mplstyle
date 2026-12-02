@@ -1,0 +1,110 @@
+# metachow — matplotlib style
+# Usage:  plt.style.use("path/to/metachow.mplstyle")
+# Colours are the light-theme tokens: paper-raised, line, ink, ink-muted, sky, sky-soft, seal.
+# Series cycle: 7 categorical colours x 7 markers, solid; series 8-14 repeat them dashed (14 unique).
+#   sky o · ochre s · teal ^ · plum D · ink v · azure P · umber X
+# Seal red is NOT in the cycle: it is kept for the one series to look at (metachow.highlight).
+# Ordered series (concentration, temperature): colours from metachow.sequential(n, hue=...), legend metachow.ordered_key.
+# Ticks: about 5 labelled ticks per axis plus minor ticks, via metachow.tidy(fig) (save_panel does it).
+# Axis labels: quantity [unit], symbols in LaTeX (STIX math), units in the text face: metachow.axlabel(r"\Delta f", "Hz") -> "$\Delta f$ [Hz]".
+
+## Figure
+figure.facecolor:      ffffff
+figure.edgecolor:      ffffff
+figure.figsize:        3.5, 2.6
+figure.dpi:            150
+figure.constrained_layout.use: True
+savefig.dpi:           300
+savefig.facecolor:     ffffff
+savefig.bbox:          tight
+savefig.pad_inches:    0.03
+savefig.format:        pdf
+pdf.fonttype:          42
+ps.fonttype:           42
+svg.fonttype:          none
+
+## Type — Inter for text, CJK falls back to Noto Sans CJK / Hiragino / PingFang; mono numbers off by default
+font.family:           sans-serif
+font.sans-serif:       Inter, Noto Sans CJK SC, Noto Sans CJK JP, Hiragino Sans, PingFang SC, Source Han Sans SC, Arial, DejaVu Sans
+font.monospace:        JetBrains Mono, Menlo, Consolas, DejaVu Sans Mono
+font.size:             8
+axes.titlesize:        9
+axes.titleweight:      600
+axes.titlelocation:    left
+axes.labelsize:        8
+xtick.labelsize:       7
+ytick.labelsize:       7
+legend.fontsize:       7
+# Math: STIX, the Times-compatible math face most journals typeset in, so a symbol in a figure
+# looks like the same symbol in the paper. Text stays Inter; units stay in the text face
+# (metachow.axlabel writes them as text). Switch with metachow.use(math="cm" | "sans" | "stixsans").
+mathtext.fontset:      stix
+mathtext.default:      it        # as in LaTeX: letters italic, digits and capital Greek upright
+axes.unicode_minus:    True
+
+## Colours
+text.color:            18202b
+axes.labelcolor:       18202b
+axes.titlecolor:       18202b
+axes.facecolor:        ffffff
+# Axes, ticks and tick labels in ink, not grey: a thin grey line is halftoned (dithered) in print
+# and small grey numbers lose legibility. Hierarchy comes from line weight instead
+# (data 1.4 pt, axes 0.6 pt). Only the optional grid is light grey.
+axes.edgecolor:        18202b
+xtick.color:           18202b
+ytick.color:           18202b
+xtick.labelcolor:      18202b
+ytick.labelcolor:      18202b
+grid.color:            d9d6cd
+patch.facecolor:       1d5ea8
+patch.edgecolor:       ffffff
+image.cmap:            Blues
+axes.prop_cycle:       cycler(linestyle=['-', '--']) * (cycler(color=['1d5ea8', 'c47c0c', '0f7a67', 'c0619f', '18202b', '3e98d6', '7d4f26']) + cycler(marker=['o', 's', '^', 'D', 'v', 'P', 'X']))
+
+## Axes — a closed frame (all four spines), hairline grid off by default
+axes.linewidth:        0.6
+axes.spines.top:       True
+axes.spines.right:     True
+axes.grid:             False
+axes.grid.axis:        y
+grid.linewidth:        0.6
+grid.linestyle:        -
+axes.axisbelow:        True
+axes.labelpad:         3
+axes.xmargin:          0.02
+axes.ymargin:          0.05
+axes.formatter.use_mathtext: True
+axes.formatter.limits: -3, 4
+
+## Ticks — inward, on all four sides (metachow.use(frame="open") for left + bottom, ticks out)
+xtick.direction:       in
+ytick.direction:       in
+xtick.top:             True
+ytick.right:           True
+xtick.major.size:      3
+ytick.major.size:      3
+xtick.minor.size:      1.5
+ytick.minor.size:      1.5
+xtick.major.width:     0.6
+ytick.major.width:     0.6
+xtick.minor.width:     0.45
+ytick.minor.width:     0.45
+xtick.major.pad:       2.5
+ytick.major.pad:       2.5
+
+## Lines and markers
+lines.linewidth:       1.4
+lines.markersize:      3.5
+lines.markeredgecolor: auto
+lines.markeredgewidth: 0.6
+lines.dash_capstyle:   round
+lines.dotted_pattern:  1, 2.2
+lines.dashed_pattern:  4.5, 2.5
+errorbar.capsize:      2
+scatter.marker:        o
+
+## Legend — prefer direct labels; when a legend is needed, no box
+legend.frameon:        False
+legend.handlelength:   2.4
+legend.borderaxespad:  0.3
+legend.labelspacing:   0.3

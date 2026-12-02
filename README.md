@@ -21,9 +21,16 @@ Python 3.10 or newer with NumPy (2.0 or newer), SciPy and Matplotlib:
 pip install -r requirements.txt
 ```
 
-With Python 3.13, NumPy 2.3.5, SciPy 1.16.3 and Matplotlib 3.10.6 the scripts reproduce the
-published figures pixel for pixel. Newer Matplotlib releases shift text and margins by a few
-pixels; the data are unchanged.
+Tested with Python 3.13, NumPy 2.3.5, SciPy 1.16.3 and Matplotlib 3.10.6, and with NumPy 2.5
+and Matplotlib 3.11.
+
+### Figure style
+
+The figures here use the metachow plotting style (`figures/metachow.py`,
+`figures/metachow.mplstyle`), so colours, fonts and legends differ from the versions printed in
+the article. The plotted data are the same. Text is set in Inter if it is installed (otherwise
+Arial or DejaVu Sans) with STIX math. `pip install colorspacious` is optional and only refines
+the colour ramps.
 
 The COMSOL cross-check (`comsol/`) additionally needs COMSOL Multiphysics 6.1 with the
 Structural Mechanics Module. Its results are included in `data/comsol_out/`, so COMSOL is

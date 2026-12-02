@@ -13,12 +13,13 @@ import os
 import sys
 
 import numpy as np
+import matplotlib as mpl
 import matplotlib.pyplot as plt
 from scipy.linalg import eigh
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from paper_figures import DATA, C_FEM, C_REF, LW, savefig, timoshenko_kappa_ss  # noqa: E402
+from paper_figures import DATA, C_FEM, C_ALT, REF, LW, mc, savefig, timoshenko_kappa_ss  # noqa: E402
 from mesh import BeamMesh                                                   # noqa: E402
 from material import Material                                               # noqa: E402
 from assembly import assemble_global, reduce_system                         # noqa: E402
@@ -61,15 +62,15 @@ print(f'bare f1 = {f0/1e3:.2f} kHz (L={Lb*1e6:.0f} um, h2={h2*1e6:.0f} um)')
 
 fig, (axa, axb) = plt.subplots(1, 2, figsize=(7.0, 2.7), gridspec_kw={'wspace': 0.35})
 axa.plot(mm, fU, '-', color=C_FEM, lw=LW, label=r'$f_1/f_{1,0}$, coating $E_U$')
-axa.plot(mm, fmass, '--', color='0.5', lw=1.0, label=r'$f_1/f_{1,0}$, mass only')
-axa.plot(mfe, ffe, 'o', color=C_FEM, ms=4, mfc='white', mew=1.0, label='FE eigenvalue')
-axa.plot(mm, kss / kss.max(), '-', color=C_REF, lw=1.2, label=r'static $\kappa_\mathrm{ss}$ (norm.)')
+axa.plot(mm, fmass, lw=1.0, label=r'$f_1/f_{1,0}$, mass only', **REF)
+axa.plot(mfe, ffe, 'o', color=C_FEM, label='FE eigenvalue')
+axa.plot(mm, kss / kss.max(), '--', color=C_ALT, lw=LW, label=r'static $\kappa_\mathrm{ss}$ (norm.)')
 axa.set_xscale('log')
 axa.set_ylim(0, 3.1)
 axa.set_xlabel(r'Thickness ratio $m=h_1/h_2$')
 axa.set_ylabel('Normalized value')
-axa.legend(loc="upper left", fontsize=6.5)
-axa.text(-0.2, 1.06, '(a)', transform=axa.transAxes, fontsize=10, fontweight='bold',
+axa.legend(loc="upper left")
+axa.text(-0.2, 1.06, 'a', transform=axa.transAxes, fontsize=mpl.rcParams['axes.titlesize'], fontweight='bold',
          va='top', ha='right')
 
 # (b) m = 0.5: static curvature (beam FE, saved for the COMSOL check) vs uptake
@@ -80,17 +81,17 @@ n = np.arange(400)[:, None]
 up = 1 - (8 / ((2 * n + 1)**2 * np.pi**2) *
           np.exp(-D * ((2 * n + 1) * np.pi / (2 * h1))**2 * t[None, :])).sum(0)
 axb.plot(t / tau_r, k / k[-1], '-', color=C_FEM, lw=LW, label=r'static: $|\kappa|/\kappa_\mathrm{ss}$')
-axb.plot(t / tau_r, up, '--', color='#2980b9', lw=LW,
+axb.plot(t / tau_r, up, '--', color=C_ALT, lw=LW,
          label=r'dynamic: $\Delta f/\Delta f_\mathrm{ss}$')
-axb.axhline(1.0, color='0.4', ls=':', lw=0.8)
+axb.axhline(1.0, color=mc.LINE, lw=0.6)
 axb.set_xscale('log')
 axb.set_xlim(2e-3, t[-1] / tau_r)
 axb.set_ylim(0, 1.95)
 axb.set_xlabel(r'$t/\tau_r$')
 axb.set_ylabel('Normalized signal')
-axb.legend(loc="upper left", fontsize=6.5)
-axb.text(0.95, 0.06, '$m = 0.5$', transform=axb.transAxes, ha='right', va='bottom', fontsize=8)
-axb.text(-0.2, 1.06, '(b)', transform=axb.transAxes, fontsize=10, fontweight='bold',
+axb.legend(loc="upper left")
+axb.text(0.95, 0.06, '$m = 0.5$', transform=axb.transAxes, ha='right', va='bottom')
+axb.text(-0.2, 1.06, 'b', transform=axb.transAxes, fontsize=mpl.rcParams['axes.titlesize'], fontweight='bold',
          va='top', ha='right')
 fig.tight_layout()
 savefig(fig, 'fig22_static_dynamic')

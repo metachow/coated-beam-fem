@@ -14,11 +14,12 @@ import os
 import sys
 
 import numpy as np
+import matplotlib as mpl
 import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from paper_figures import (DATA, C_FEM, LW, savefig, run_fem_curvature, yang_curvature,  # noqa: E402
+from paper_figures import (DATA, C_FEM, C_ALT, LW, mc, savefig, run_fem_curvature, yang_curvature,  # noqa: E402
                               analytical_steady_state, timoshenko_kappa_ss)
 
 THR = 1.02
@@ -108,25 +109,25 @@ def main():
     R, Q = np.meshgrid(r_list, qa)
     levels = [1.02, 1.1, 1.25, 1.5, 2, 3, 5]
     cf = axa.contourf(R, Q, osr_a, levels=[1.0] + levels + [osr_a.max() + 1e-9],
-                      cmap='Blues', extend='neither')
-    cs = axa.contour(R, Q, osr_a, levels=levels[1:], colors='0.25', linewidths=0.6)
+                      cmap='metachow', extend='neither')
+    cs = axa.contour(R, Q, osr_a, levels=levels[1:], colors=mc.INK, linewidths=0.5)
     axa.clabel(cs, fmt='%g', fontsize=6)
-    axa.contour(R, Q, osr_a, levels=[THR], colors=['#c0392b'], linewidths=1.4)
+    axa.contour(R, Q, osr_a, levels=[THR], colors=[mc.SEAL], linewidths=1.4)
     axa.set_xscale('log'); axa.set_yscale('log')
     axa.set_xlabel(r'Diffusion-to-relaxation ratio $\tau_0/\tau_r$')
     axa.set_ylabel(r'Modulus ratio $E_U/E_R$')
-    axa.text(0.97, 0.05, r'overshoot $\leq 2\%$', transform=axa.transAxes, ha='right', va='bottom', fontsize=7)
-    axa.text(0.04, 0.95, 'overshoot', transform=axa.transAxes, ha='left', va='top', fontsize=7,
+    axa.text(0.97, 0.05, r'overshoot $\leq 2\%$', transform=axa.transAxes, ha='right', va='bottom')
+    axa.text(0.04, 0.95, 'overshoot', transform=axa.transAxes, ha='left', va='top',
              color='white')
-    axa.text(-0.2, 1.06, '(a)', transform=axa.transAxes, fontsize=10, fontweight='bold',
+    axa.text(-0.2, 1.06, 'a', transform=axa.transAxes, fontsize=mpl.rcParams['axes.titlesize'], fontweight='bold',
              va='top', ha='right')
     # Measured overshoots of Wenzel et al. (2008), Fig. 6: cyclodextrin-coated cantilever,
     # fitted E_U/E_R = 1/(1-0.75), 1/(1-0.87) and sorption/relaxation times 1.2/1.9 s, 4.3/1.7 s
     wz = [(1.2 / 1.9, 1 / (1 - 0.75), 'W1'), (4.3 / 1.7, 1 / (1 - 0.87), 'W2')]
     for x, y, lab in wz:
-        axa.plot(x, y, marker='^', ms=7, color='#f1c40f', mec='k', mew=0.7, zorder=6)
-        axa.annotate(lab, (x, y), xytext=(-17, 1) if lab == 'W1' else (4, -9), textcoords='offset points', fontsize=7,
-                     fontweight='bold', color='k')
+        axa.plot(x, y, marker='^', ms=6, color=C_ALT, mec=mc.INK, mew=0.7, zorder=6)
+        axa.annotate(lab, (x, y), xytext=(-17, 1) if lab == 'W1' else (4, -9), textcoords='offset points',
+                     fontweight='bold')
     # overshoot boundary (ratio = THR) versus E_U/E_R, for the text
     for qq in [1.25, 1.5, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0]:
         row = np.array([np.interp(np.log(qq), np.log(qa), osr_a[:, j]) for j in range(r_list.size)])
@@ -136,23 +137,24 @@ def main():
         print(f'thin film: E_U/E_R={qq:5.2f}  overshoot lost at tau0/tau_r ~ {rb:.3g}')
 
     M, QB = np.meshgrid(m_list, qb)
-    axb.contourf(M, QB, osr_b, levels=[1.0] + levels + [osr_b.max() + 1e-9], cmap='Blues')
-    cs2 = axb.contour(M, QB, osr_b, levels=levels[1:], colors='0.25', linewidths=0.6)
+    axb.contourf(M, QB, osr_b, levels=[1.0] + levels + [osr_b.max() + 1e-9], cmap='metachow')
+    cs2 = axb.contour(M, QB, osr_b, levels=levels[1:], colors=mc.INK, linewidths=0.5)
     axb.clabel(cs2, fmt='%g', fontsize=6)
-    axb.plot(m_os_line, q_os, 'o-', color='#c0392b', ms=3, lw=1.4, label=r'overshoot threshold $m_\mathrm{os}$')
-    axb.axvline(m_opt, color=C_FEM, ls='--', lw=1.2, label=r'static optimum $m_\mathrm{opt}$')
+    axb.plot(m_os_line, q_os, 'o-', color=mc.SEAL, ms=3, lw=1.4, label=r'overshoot threshold $m_\mathrm{os}$')
+    axb.axvline(m_opt, color=mc.INK, ls='--', lw=1.2, label=r'static optimum $m_\mathrm{opt}$')
     axb.set_xscale('log'); axb.set_yscale('log')
     axb.set_xlabel(r'Thickness ratio $m=h_1/h_2$')
     axb.set_ylabel(r'Modulus ratio $E_U/E_R$')
-    axb.legend(loc='lower right', fontsize=6.5, framealpha=0.9, frameon=True)
+    # framed (unlike the style default) because the legend sits on the filled map
+    axb.legend(loc='lower right', framealpha=0.9, frameon=True, edgecolor='none')
     # crossing of m_os and m_opt: their order is material specific
     qc = q_cross if q_cross is not None else np.exp(np.interp(np.log(m_opt), np.log(m_os_line), np.log(q_os)))
     print(f'm_os = m_opt at E_U/E_R = {qc:.2f}')
-    axb.plot([m_opt], [qc], marker='*', ms=9, color='#f1c40f', mec='k', mew=0.6, zorder=5)
+    axb.plot([m_opt], [qc], marker='*', ms=9, color=C_ALT, mec=mc.INK, mew=0.6, zorder=5)
     axb.annotate(r'$m_\mathrm{os}=m_\mathrm{opt}$', xy=(m_opt, qc), xytext=(1.6, 7.6),
-                 textcoords='data', fontsize=6.5, ha='right', va='center', bbox=dict(boxstyle='round,pad=0.15', fc='white', ec='none', alpha=0.85),
-                 arrowprops=dict(arrowstyle='->', lw=0.6))
-    axb.text(-0.2, 1.06, '(b)', transform=axb.transAxes, fontsize=10, fontweight='bold',
+                 textcoords='data', ha='right', va='center', bbox=dict(boxstyle='round,pad=0.15', fc='white', ec='none', alpha=0.85),
+                 arrowprops=dict(arrowstyle='->', lw=0.6, color=mc.INK))
+    axb.text(-0.2, 1.06, 'b', transform=axb.transAxes, fontsize=mpl.rcParams['axes.titlesize'], fontweight='bold',
              va='top', ha='right')
     from matplotlib.ticker import FixedLocator, FixedFormatter, NullLocator
     for ax in (axa, axb):
@@ -160,9 +162,11 @@ def main():
         ax.yaxis.set_major_formatter(FixedFormatter(['1.25', '1.5', '2', '3', '5', '10']))
         ax.yaxis.set_minor_locator(NullLocator())
     axb.set_xlim(m_list[0], m_list[-1])
+    for ax in (axa, axb):
+        ax.set_axisbelow(False)   # inward ticks must stay visible above the filled map
     cb = fig.colorbar(cf, ax=[axa, axb], shrink=0.9, pad=0.02, ticks=[1.0] + levels)
     cb.ax.set_yticklabels(['1'] + ['%g' % v for v in levels])
-    cb.set_label(r'Overshoot ratio $\kappa_\mathrm{peak}/\kappa_\mathrm{ss}$', fontsize=8)
+    cb.set_label(r'Overshoot ratio $\kappa_\mathrm{peak}/\kappa_\mathrm{ss}$')
     savefig(fig, 'fig21_overshoot_map')
 
 
