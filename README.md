@@ -6,7 +6,7 @@ relaxation, and beam bending. The code reproduces every figure and table of
 
 > Y.C. Zhou, K. Minami, G. Yoshikawa,
 > *Through-thickness diffusion and viscoelastic relaxation in coated-beam chemical sensors*,
-> Materials Today Communications (2026) 116798.
+> Materials Today Communications 58 (2027) 116798.
 > <https://doi.org/10.1016/j.mtcomm.2026.116798>
 
 The model is a reduced 1D formulation: Hermite beam elements along the length, linear
